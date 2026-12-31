@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Arduino Sky Tracker Hub</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --border: #1e293b;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      background: radial-gradient(circle at top, #111827 0%, var(--bg) 75%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+    }
+
+    .hub {
+      width: 100%;
+      max-width: 720px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      letter-spacing: 1.5px;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 2.25rem;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 600px) {
+      .cards { grid-template-columns: 1fr; }
+    }
+
+    .launcher {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .launcher.iss:hover {
+      transform: translateY(-4px);
+      border-color: var(--blue);
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.15);
+    }
+
+    .launcher.sonde:hover {
+      transform: translateY(-4px);
+      border-color: var(--amber);
+      box-shadow: 0 12px 30px rgba(245, 158, 11, 0.15);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+      width: fit-content;
+    }
+
+    .iss .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--blue);
+    }
+
+    .sonde .badge {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber);
+    }
+
+    .launcher h2 {
+      font-size: 1.3rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .launcher p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 1.5rem;
+    }
+
+    .cta {
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
+
+    .iss .cta { color: var(--blue); }
+    .sonde .cta { color: var(--amber); }
+
+    footer {
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="hub">
+    <h1>ARDUINO SKY TRACKER</h1>
+    <p class="subtitle">Select a live telemetry feed to stream to your Uno R3 OLED</p>
+
+    <div class="cards">
+      <a href="iss.html" class="launcher iss">
+        <div>
+          <span class="badge">ORBITAL TELEMETRY</span>
+          <h2>ISS Mission Control</h2>
+          <p>Live distance, approaching/receding trend, compass bearing, elevation angle, and orbital altitude.</p>
+        </div>
+        <span class="cta">Launch ISS Tracker &rarr;</span>
+      </a>
+
+      <a href="sondehub.html" class="launcher sonde">
+        <div>
+          <span class="badge">ATMOSPHERIC RADAR</span>
+          <h2>SondeHub Balloon Radar</h2>
+          <p>Tracks nearby NWS weather balloons and amateur high-altitude flights with climb/descent speed.</p>
+        </div>
+        <span class="cta">Launch Balloon Radar &rarr;</span>
+      </a>
+    </div>
+
+    <footer>Plug in your Arduino Uno R3 via USB &bull; Chrome Web Serial Ready</footer>
+  </div>
+</body>
+</html>
