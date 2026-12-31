@@ -159,7 +159,7 @@
         <a href="index.html" class="back-link">&larr; Hub</a>
         <h1><span id="dot" class="pulse"></span> AIRCRAFT ADS-B TRACKER</h1>
       </div>
-      <button id="connect">Connect Arduino</button>
+      <button id="connect" onclick="connectArdunio()">Connect Arduino</button>
     </header>
 
     <div class="grid">
@@ -202,17 +202,17 @@
       <span id="updated">Last sync: --</span>
     </div>
   </div>
-  <script>
-    const LAT = 41.42;      // Forestdale / Sandwich, MA
+    <script>
+    const LAT = 41.42;
     const LON = -70.29;
-    const BOX_DEG = 0.45;   // ~30 mile box around Cape Cod
+    const BOX_DEG = 0.45;   // ~30 mile box
 
-    let writer;
+    let writer = null;
     let lastDist = null;
     let lastFlight = null;
-    const statusEl = document.getElementById('status');
 
-    document.getElementById('connect').addEventListener('click', async () => {
+    async function connectArduino() {
+      const statusEl = document.getElementById('status');
       try {
         const port = await navigator.serial.requestPort();
         await port.open({ baudRate: 9600 });
@@ -220,18 +220,20 @@
         encoder.readable.pipeTo(port.writable);
         writer = encoder.writable.getWriter();
 
-        document.getElementById('dot').classList.add('live');
+        const dot = document.getElementById('dot');
+        if (dot) dot.classList.add('live');
         document.getElementById('connect').innerText = "Connected";
-        statusEl.innerText = "Status: OpenSky Tracker Active";
+        statusEl.innerText = "Status: OpenSky Radar Active";
 
         await scanAircraft();
         setInterval(scanAircraft, 12000);
       } catch (err) {
         statusEl.innerText = "Serial Error: " + err.message;
       }
-    });
+    }
 
     async function scanAircraft() {
+      const statusEl = document.getElementById('status');
       try {
         const lamin = (LAT - BOX_DEG).toFixed(4);
         const lamax = (LAT + BOX_DEG).toFixed(4);
@@ -259,14 +261,14 @@
           document.getElementById('nearby').innerText = "No airborne aircraft in sector.";
 
           const emptyMsg = [
-            "OPENSKY TRACKER",
+            "OPENSKY RADAR",
             "---------------------",
             "No aircraft in",
             "local sector.",
             "Scanning every 12s..."
           ].join("|") + "\n";
 
-          await writer.write(emptyMsg);
+          if (writer) await writer.write(emptyMsg);
           document.getElementById('oled-preview').innerText = emptyMsg.replace(/\|/g, "\n");
           return;
         }
@@ -318,7 +320,7 @@
           "Spd: " + target.speedMph + " mph"
         ].join("|") + "\n";
 
-        await writer.write(oledMsg);
+        if (writer) await writer.write(oledMsg);
         document.getElementById('oled-preview').innerText = oledMsg.replace(/\|/g, "\n");
       } catch (err) {
         statusEl.innerText = "Fetch Error: " + err.message;
