@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>SondeHub Balloon Control</title>
+  <title>SondeHub Balloon Tracker</title>
   <style>
     :root {
       --bg: #070b14;
@@ -259,7 +259,7 @@
         statusEl.innerText = "Status: Scanning NWS & Amateur Feeds";
 
         await scanSondes();
-        setInterval(scanSondes, 30000); // Polls every 30 seconds
+        setInterval(scanSondes, 90000); // Polls every 30 seconds
       } catch (err) {
         statusEl.innerText = "Serial Error: " + err.message;
       }
@@ -330,7 +330,7 @@
           : "No active balloons within 375 mi.";
 
         const emptyMsg = [
-          "SONDEHUB RADAR",
+          "SONDEHUB TRACKER",
           "---------------------",
           errors.length > 0 ? "API Fetch Blocked!" : "No active balloons",
           errors.length > 0 ? errors[0].slice(0, 21) : "within 375 miles.",
