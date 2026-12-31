@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>ADS-B Aircraft Radar</title>
+  <title>ADS-B Aircraft Tracker</title>
   <style>
     :root {
       --bg: #070b14;
@@ -157,7 +157,7 @@
     <header>
       <div class="title-group">
         <a href="index.html" class="back-link">&larr; Hub</a>
-        <h1><span id="dot" class="pulse"></span> AIRCRAFT ADS-B RADAR</h1>
+        <h1><span id="dot" class="pulse"></span> AIRCRAFT ADS-B Tracker</h1>
       </div>
       <button id="connect">Connect Arduino</button>
     </header>
@@ -222,7 +222,7 @@
 
         document.getElementById('dot').classList.add('live');
         document.getElementById('connect').innerText = "Connected";
-        statusEl.innerText = "Status: Live ADS-B Radar Active";
+        statusEl.innerText = "Status: Live ADS-B Tracker Active";
 
         await scanAircraft();
         setInterval(scanAircraft, 5000); // Updates every 5 seconds
@@ -252,7 +252,7 @@
           document.getElementById('nearby').innerText = `No airborne aircraft within ${RADIUS_NM} nm.`;
 
           const emptyMsg = [
-            "ADS-B AIRCRAFT RADAR",
+            "ADS-B AIRCRAFT Tracker",
             "---------------------",
             "No aircraft within",
             `${RADIUS_NM} nautical miles.`,
