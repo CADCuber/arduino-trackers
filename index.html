@@ -28,7 +28,7 @@
 
     .hub {
       width: 100%;
-      max-width: 720px;
+      max-width: 960px;
       text-align: center;
     }
 
@@ -46,7 +46,7 @@
 
     .cards {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 1.5rem;
     }
 
@@ -79,6 +79,14 @@
       border-color: var(--amber);
       box-shadow: 0 12px 30px rgba(245, 158, 11, 0.15);
     }
+
+    .launcher.adsb:hover {
+      transform: translateY(-4px);
+      border-color: #10b981;
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.15);
+    }
+    .adsb .badge { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .adsb .cta { color: #10b981; }
 
     .badge {
       display: inline-block;
@@ -149,9 +157,18 @@
           <h2>SondeHub Balloon Tracker</h2>
           <p>Tracks nearby NWS weather balloons and amateur high-altitude flights with climb/descent speed.</p>
         </div>
-        <span class="cta">Launch Balloon Radar &rarr;</span>
+        <span class="cta">Launch Balloon Tracker &rarr;</span>
       </a>
     </div>
+
+    <a href="aircraft.html" class="launcher adsb">
+        <div>
+          <span class="badge">LIVE ADS-B TRACKER</span>
+          <h2>Aircraft Tracker</h2>
+          <p>Tracks the closest live aircraft overhead with callsign, distance, compass bearing, altitude, and speed.</p>
+        </div>
+        <span class="cta">Launch Aircraft Tracker &rarr;</span>
+      </a>
 
     <footer>Plug in your Arduino Uno R3 via USB &bull; Chrome Web Serial Ready</footer>
   </div>
