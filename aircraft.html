@@ -157,7 +157,7 @@
     <header>
       <div class="title-group">
         <a href="index.html" class="back-link">&larr; Hub</a>
-        <h1><span id="dot" class="pulse"></span> AIRCRAFT ADS-B Tracker</h1>
+        <h1><span id="dot" class="pulse"></span> AIRCRAFT ADS-B TRACKER</h1>
       </div>
       <button id="connect">Connect Arduino</button>
     </header>
@@ -195,7 +195,7 @@
     </div>
 
     <div id="oled-preview" class="oled-box">OLED PREVIEW: Waiting for USB connection...</div>
-    <div id="nearby" class="nearby-list">Nearby aircraft within 25 nm: Waiting...</div>
+    <div id="nearby" class="nearby-list">Nearby aircraft: Waiting...</div>
 
     <div class="status-bar">
       <span id="status">Status: Disconnected</span>
@@ -203,9 +203,9 @@
     </div>
   </div>
   <script>
-    const LAT = 41.42;      // Your Latitude
-    const LON = -70.29;     // Your Longitude
-    const RADIUS_NM = 25;   // Search radius in nautical miles (~29 statute miles)
+    const LAT = 41.42;      // Forestdale / Sandwich, MA
+    const LON = -70.29;
+    const BOX_DEG = 0.45;   // ~30 mile box around Cape Cod
 
     let writer;
     let lastDist = null;
@@ -222,10 +222,10 @@
 
         document.getElementById('dot').classList.add('live');
         document.getElementById('connect').innerText = "Connected";
-        statusEl.innerText = "Status: Live ADS-B Tracker Active";
+        statusEl.innerText = "Status: OpenSky Tracker Active";
 
         await scanAircraft();
-        setInterval(scanAircraft, 10000); // Updates every 10 seconds
+        setInterval(scanAircraft, 12000);
       } catch (err) {
         statusEl.innerText = "Serial Error: " + err.message;
       }
@@ -233,31 +233,37 @@
 
     async function scanAircraft() {
       try {
-        const target = "https://" + `api.adsb.lol/v2/point/${LAT}/${LON}/${RADIUS_NM}`;
-        const url = "https://" + `https://codetabs.com{encodeURIComponent(target)}`;
+        const lamin = (LAT - BOX_DEG).toFixed(4);
+        const lamax = (LAT + BOX_DEG).toFixed(4);
+        const lomin = (LON - BOX_DEG).toFixed(4);
+        const lomax = (LON + BOX_DEG).toFixed(4);
+
+        const base = "https://" + "opensky-network.org/api/states/all";
+        const url = base + "?lamin=" + lamin + "&lomin=" + lomin + "&lamax=" + lamax + "&lomax=" + lomax;
+
         const res = await fetch(url);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
 
         document.getElementById('updated').innerText = "Last sync: " + new Date().toLocaleTimeString();
 
-        const planes = (data.ac || []).filter(p => p.lat && p.lon && p.alt_baro !== "ground");
+        const states = (data.states || []).filter(s => s[5] !== null && s[6] !== null && !s[8]);
 
-        if (planes.length === 0) {
+        if (states.length === 0) {
           lastDist = null;
           lastFlight = null;
           document.getElementById('val-id').innerText = "Clear Sky";
           document.getElementById('val-dist').innerText = "-- mi";
           document.getElementById('val-angle').innerText = "-- deg";
           document.getElementById('val-alt').innerText = "-- ft";
-          document.getElementById('nearby').innerText = `No airborne aircraft within ${RADIUS_NM} nm.`;
+          document.getElementById('nearby').innerText = "No airborne aircraft in sector.";
 
           const emptyMsg = [
-            "ADS-B AIRCRAFT Tracker",
+            "OPENSKY TRACKER",
             "---------------------",
-            "No aircraft within",
-            `${RADIUS_NM} nautical miles.`,
-            "Scanning every 5s..."
+            "No aircraft in",
+            "local sector.",
+            "Scanning every 12s..."
           ].join("|") + "\n";
 
           await writer.write(emptyMsg);
@@ -265,13 +271,15 @@
           return;
         }
 
-        const enriched = planes.map(p => {
-          const altFt = typeof p.alt_baro === "number" ? p.alt_baro : 0;
-          const altKm = altFt * 0.0003048;
-          const look = getLookInfo(LAT, LON, p.lat, p.lon, altKm);
-          const callsign = (p.flight || p.r || p.hex || "UNKNOWN").trim();
-          const type = p.t || "";
-          return { ...p, callsign, type, altFt, ...look };
+        const enriched = states.map(s => {
+          const callsign = (s[1] || s[0] || "UNKNOWN").trim();
+          const lon = s[5];
+          const lat = s[6];
+          const altMeters = s[7] || 0;
+          const altFt = Math.round(altMeters * 3.28084);
+          const speedMph = s[9] ? Math.round(s[9] * 2.23694) : 0;
+          const look = getLookInfo(LAT, LON, lat, lon, altMeters / 1000);
+          return { callsign, altFt, speedMph, ...look };
         }).sort((a, b) => a.distMiles - b.distMiles);
 
         const target = enriched[0];
@@ -289,27 +297,25 @@
         const rDist = target.distMiles.toFixed(1);
         const rBearing = Math.round(target.bearing);
         const rElev = Math.max(0, Math.round(target.elevDeg));
-        const speedMph = target.gs ? Math.round(target.gs * 1.15078) : 0;
 
-        document.getElementById('needle').style.transform = `rotate(${rBearing}deg)`;
-        document.getElementById('compass-text').innerText = `${target.compass} (${rBearing}°)`;
-        document.getElementById('val-id').innerText = `${target.callsign} ${target.type ? "(" + target.type + ")" : ""}`;
-        document.getElementById('val-dist').innerText = `${rDist} mi (${trend})`;
-        document.getElementById('val-angle').innerText = `${rElev}° Up`;
-        document.getElementById('val-alt').innerText = `${target.altFt.toLocaleString()} ft | ${speedMph} mph`;
+        document.getElementById('needle').style.transform = "rotate(" + rBearing + "deg)";
+        document.getElementById('compass-text').innerText = target.compass + " (" + rBearing + "°)";
+        document.getElementById('val-id').innerText = target.callsign;
+        document.getElementById('val-dist').innerText = rDist + " mi (" + trend + ")";
+        document.getElementById('val-angle').innerText = rElev + "° Up";
+        document.getElementById('val-alt').innerText = target.altFt.toLocaleString() + " ft | " + target.speedMph + " mph";
 
-        const topFive = enriched.slice(0, 5).map(p => `${p.callsign}: ${p.distMiles.toFixed(1)} mi ${p.compass}`).join("  |  ");
-        document.getElementById('nearby').innerText = `Closest (${enriched.length} total): ${topFive}`;
+        const topFive = enriched.slice(0, 5).map(p => p.callsign + ": " + p.distMiles.toFixed(1) + " mi " + p.compass).join("  |  ");
+        document.getElementById('nearby').innerText = "Closest (" + enriched.length + " total): " + topFive;
 
-        const header = `${target.callsign} ${target.type}`.trim().slice(0, 21);
         const oledMsg = [
-          header,
+          "FLT: " + target.callsign.slice(0, 16),
           "---------------------",
-          `Dist: ${rDist} mi (${trend})`,
-          `Look: ${target.compass} (${rBearing} deg)`,
-          `Angle: ${rElev} deg up`,
-          `Alt: ${target.altFt.toLocaleString()} ft`,
-          `Spd: ${speedMph} mph`
+          "Dist: " + rDist + " mi (" + trend + ")",
+          "Look: " + target.compass + " (" + rBearing + " deg)",
+          "Angle: " + rElev + " deg up",
+          "Alt: " + target.altFt.toLocaleString() + " ft",
+          "Spd: " + target.speedMph + " mph"
         ].join("|") + "\n";
 
         await writer.write(oledMsg);
@@ -326,7 +332,7 @@
 
       const dLat = toRad(lat2 - lat1);
       const dLon = toRad(lon2 - lon1);
-      const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
       const centralAngle = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
       const distMiles = (R_km * centralAngle) * 0.621371;
 
