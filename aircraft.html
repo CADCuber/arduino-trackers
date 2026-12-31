@@ -233,7 +233,8 @@
 
     async function scanAircraft() {
       try {
-        const url = "https://" + `api.adsb.lol/v2/point/${LAT}/${LON}/${RADIUS_NM}`;
+        const target = "https://" + `api.adsb.lol/v2/point/${LAT}/${LON}/${RADIUS_NM}`;
+        const url = "https://" + `https://codetabs.com{encodeURIComponent(target)}`;
         const res = await fetch(url);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
