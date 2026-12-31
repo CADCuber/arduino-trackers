@@ -225,7 +225,7 @@
         statusEl.innerText = "Status: Live ADS-B Tracker Active";
 
         await scanAircraft();
-        setInterval(scanAircraft, 5000); // Updates every 5 seconds
+        setInterval(scanAircraft, 10000); // Updates every 10 seconds
       } catch (err) {
         statusEl.innerText = "Serial Error: " + err.message;
       }
@@ -233,7 +233,7 @@
 
     async function scanAircraft() {
       try {
-        const url = `https://airplanes.live{LAT}/${LON}/${RADIUS_NM}`;
+        const url = "https://" + `api.adsb.lol/v2/point/${LAT}/${LON}/${RADIUS_NM}`;
         const res = await fetch(url);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
