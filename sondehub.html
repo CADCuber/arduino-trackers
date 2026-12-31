@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SondeHub Balloon Control</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --border: #1e293b;
+      --accent: #f59e0b;
+      --blue: #38bdf8;
+      --green: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      background: radial-gradient(circle at top, #17120b 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+    }
+
+    .dashboard {
+      width: 100%;
+      max-width: 780px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.25rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    h1 {
+      font-size: 1.3rem;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse {
+      width: 10px;
+      height: 10px;
+      background: var(--muted);
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .pulse.live {
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    button {
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #030712;
+      border: none;
+      border-radius: 8px;
+    }
+
+    button:hover { background: #fbbf24; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+
+    .compass-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .compass {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      position: relative;
+      background: radial-gradient(circle, transparent 45%, rgba(245, 158, 11, 0.08) 46%, transparent 48%);
+    }
+
+    .dir { position: absolute; font-size: 0.75rem; font-weight: bold; color: var(--muted); }
+    .dir.n { top: 6px; left: 50%; transform: translateX(-50%); color: var(--accent); }
+    .dir.s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+    .dir.e { right: 8px; top: 50%; transform: translateY(-50%); }
+    .dir.w { left: 8px; top: 50%; transform: translateY(-50%); }
+
+    .needle {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      width: 4px;
+      height: 64px;
+      margin-left: -2px;
+      background: linear-gradient(to top, transparent, var(--green));
+      transform-origin: bottom center;
+      transform: rotate(0deg);
+      transition: transform 0.8s ease;
+    }
+
+    .needle::after {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: -4px;
+      width: 12px;
+      height: 12px;
+      background: var(--green);
+      border-radius: 50%;
+    }
+
+    .compass-label { margin-top: 0.75rem; font-size: 0.9rem; color: var(--accent); font-weight: bold; }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+
+    .card {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem;
+    }
+
+    .card .label { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
+    .card .value { font-size: 1.15rem; font-weight: bold; }
+
+    .oled-box {
+      margin-top: 1.25rem;
+      background: #02040a;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: "Courier New", monospace;
+      color: #38bdf8;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+
+    .nearby-list {
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+    }
+
+    .status-bar {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <header>
+      <h1><span id="dot" class="pulse"></span> SONDEHUB BALLOON RADAR</h1>
+      <button id="connect">Connect Arduino</button>
+    </header>
+
+    <div class="grid">
+      <div class="compass-wrap">
+        <div class="compass">
+          <span class="dir n">N</span>
+          <span class="dir e">E</span>
+          <span class="dir s">S</span>
+          <span class="dir w">W</span>
+          <div id="needle" class="needle"></div>
+        </div>
+        <div id="compass-text" class="compass-label">Scanning...</div>
+      </div>
+
+      <div class="stats">
+        <div class="card">
+          <div class="label">Closest Balloon</div>
+          <div id="val-id" class="value">--</div>
+        </div>
+        <div class="card">
+          <div class="label">Distance & Trend</div>
+          <div id="val-dist" class="value">-- mi</div>
+        </div>
+        <div class="card">
+          <div class="label">Elevation Angle</div>
+          <div id="val-angle" class="value">-- deg</div>
+        </div>
+        <div class="card">
+          <div class="label">Altitude & V-Speed</div>
+          <div id="val-alt" class="value">-- ft</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="oled-preview" class="oled-box">OLED PREVIEW: Waiting for USB connection...</div>
+    <div id="nearby" class="nearby-list">Active balloons within 186 mi: Waiting...</div>
+
+    <div class="status-bar">
+      <span id="status">Status: Disconnected</span>
+      <span id="updated">Last sync: --</span>
+    </div>
+  </div>
+  <script>
+    const LAT = 41.42;
+    const LON = -70.29;
+    const RADIUS_KM = 600;
+
+    let writer;
+    let lastDist = null;
+    let lastSerial = null;
+    const statusEl = document.getElementById('status');
+
+    document.getElementById('connect').addEventListener('click', async () => {
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 9600 });
+        const encoder = new TextEncoderStream();
+        encoder.readable.pipeTo(port.writable);
+        writer = encoder.writable.getWriter();
+
+        document.getElementById('dot').classList.add('live');
+        document.getElementById('connect').innerText = "Connected";
+        statusEl.innerText = "Status: Scanning NWS & Amateur Feeds";
+
+        await scanSondes();
+        setInterval(scanSondes, 30000); // Polls every 30 seconds
+      } catch (err) {
+        statusEl.innerText = "Serial Error: " + err.message;
+      }
+    });
+
+            async function scanSondes() {
+      const base = "https://" + "api.v2.sondehub.org";
+      const searchMeters = 600 * 1000; // 600 km (~373 miles)
+      const nwsUrl = `${base}/sondes?lat=${LAT}&lon=${LON}&distance=${searchMeters}&last=3600`;
+      const habUrl = `${base}/amateur/telemetry?duration=1h`;
+
+      const balloons = [];
+      let errors = [];
+
+      // 1. Fetch NWS Meteorological Radiosondes
+      try {
+        const nwsRes = await fetch(nwsUrl);
+        if (!nwsRes.ok) throw new Error("NWS HTTP " + nwsRes.status);
+        const nwsData = await nwsRes.json();
+        for (const [serial, b] of Object.entries(nwsData)) {
+          if (b && b.lat && b.lon) {
+            balloons.push({ ...b, id: serial, kind: "NWS" });
+          }
+        }
+      } catch (e) {
+        errors.push("NWS: " + e.message);
+      }
+
+      // 2. Fetch Amateur High-Altitude Balloons (nested by callsign -> timestamp)
+      try {
+        const habRes = await fetch(habUrl);
+        if (!habRes.ok) throw new Error("HAB HTTP " + habRes.status);
+        const habData = await habRes.json();
+        for (const [callsign, timeMap] of Object.entries(habData)) {
+          if (timeMap && typeof timeMap === "object") {
+            const timestamps = Object.keys(timeMap).sort();
+            const latest = timeMap[timestamps[timestamps.length - 1]];
+            if (latest && latest.lat && latest.lon) {
+              const check = getLookInfo(LAT, LON, latest.lat, latest.lon, (latest.alt || 0) / 1000);
+              if (check.distMiles <= 375) {
+                balloons.push({ ...latest, id: callsign, kind: "HAB" });
+              }
+            }
+          }
+        }
+      } catch (e) {
+        errors.push("HAB: " + e.message);
+      }
+
+      document.getElementById('updated').innerText = "Last sync: " + new Date().toLocaleTimeString();
+
+      if (errors.length > 0) {
+        statusEl.innerText = "Warning: " + errors.join(" | ");
+      } else {
+        statusEl.innerText = "Status: Connected & Scanning";
+      }
+
+      if (balloons.length === 0) {
+        lastDist = null;
+        lastSerial = null;
+        document.getElementById('val-id').innerText = "None Nearby";
+        document.getElementById('val-dist').innerText = "-- mi";
+        document.getElementById('val-angle').innerText = "-- deg";
+        document.getElementById('val-alt').innerText = "-- ft";
+        document.getElementById('compass-text').innerText = "Clear Sky";
+        document.getElementById('nearby').innerText = errors.length > 0
+          ? "API Blocked or Offline: " + errors.join(", ")
+          : "No active balloons within 375 mi.";
+
+        const emptyMsg = [
+          "SONDEHUB RADAR",
+          "---------------------",
+          errors.length > 0 ? "API Fetch Blocked!" : "No active balloons",
+          errors.length > 0 ? errors[0].slice(0, 21) : "within 375 miles.",
+          "Scanning every 30s..."
+        ].join("|") + "\n";
+
+        await writer.write(emptyMsg);
+        document.getElementById('oled-preview').innerText = emptyMsg.replace(/\|/g, "\n");
+        return;
+      }
+
+      const enriched = balloons.map(b => {
+        const altKm = (b.alt || 0) / 1000;
+        const look = getLookInfo(LAT, LON, b.lat, b.lon, altKm);
+        return { ...b, ...look };
+      }).sort((a, b) => a.distMiles - b.distMiles);
+
+      const target = enriched[0];
+
+      let trend = "Tracking";
+      if (lastSerial === target.id && lastDist !== null) {
+        const diff = target.distMiles - lastDist;
+        if (diff < -0.15) trend = "Appr.";
+        else if (diff > 0.15) trend = "Away";
+        else trend = "Steady";
+      }
+      lastSerial = target.id;
+      lastDist = target.distMiles;
+
+      const rDist = Math.round(target.distMiles);
+      const rBearing = Math.round(target.bearing);
+      const rElev = Math.round(target.elevDeg);
+      const altFt = Math.round((target.alt || 0) * 3.28084);
+      const vSpeedFts = target.vel_v ? Math.round(target.vel_v * 3.28084) : 0;
+      const vDir = vSpeedFts > 1 ? "Up" : (vSpeedFts < -1 ? "Fall" : "Lvl");
+
+      document.getElementById('needle').style.transform = `rotate(${rBearing}deg)`;
+      document.getElementById('compass-text').innerText = `${target.compass} (${rBearing}°)`;
+      document.getElementById('val-id').innerText = `[${target.kind}] ${target.id}`;
+      document.getElementById('val-dist').innerText = `${rDist} mi (${trend})`;
+      document.getElementById('val-angle').innerText = `${rElev}° (${rElev > 0 ? "UP!" : "Horizon"})`;
+      document.getElementById('val-alt').innerText = `${altFt.toLocaleString()} ft (${vDir})`;
+
+      const summaryList = enriched.map(b => `[${b.kind}] ${b.id}: ${Math.round(b.distMiles)} mi ${b.compass}`).join("  |  ");
+      document.getElementById('nearby').innerText = `Detected (${enriched.length}): ${summaryList}`;
+
+      const oledMsg = [
+        `${target.kind}: ${target.id.slice(0, 15)}`,
+        "---------------------",
+        `Dist: ${rDist} mi (${trend})`,
+        `Look: ${target.compass} (${rBearing} deg)`,
+        `Angle: ${rElev} deg`,
+        `Alt: ${altFt.toLocaleString()} ft`,
+        `V-Spd: ${vSpeedFts >= 0 ? "+" : ""}${vSpeedFts} ft/s ${vDir}`
+      ].join("|") + "\n";
+
+      await writer.write(oledMsg);
+      document.getElementById('oled-preview').innerText = oledMsg.replace(/\|/g, "\n");
+    }
+
+    function getLookInfo(lat1, lon1, lat2, lon2, altKm) {
+      const toRad = d => d * Math.PI / 180;
+      const toDeg = r => r * 180 / Math.PI;
+      const R_km = 6371.0;
+
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+      const centralAngle = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      const distMiles = (R_km * centralAngle) * 0.621371;
+
+      const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+      const bearing = (toDeg(Math.atan2(y, x)) + 360) % 360;
+
+      const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      const compass = dirs[Math.round(bearing / 45) % 8];
+
+      const r1 = R_km;
+      const r2 = R_km + altKm;
+      const elevRad = Math.atan2(
+        Math.cos(centralAngle) - (r1 / r2),
+        Math.sin(centralAngle)
+      );
+      const elevDeg = toDeg(elevRad);
+
+      return { distMiles, bearing, compass, elevDeg };
+    }
+  </script>
+</body>
+</html>

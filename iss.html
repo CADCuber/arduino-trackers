@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ISS TRACKER</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --border: #1e293b;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+      background: radial-gradient(circle at top, #0f172a 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+    }
+
+    .dashboard {
+      width: 100%;
+      max-width: 760px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.25rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse {
+      width: 10px;
+      height: 10px;
+      background: var(--muted);
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .pulse.live {
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    button {
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #030712;
+      border: none;
+      border-radius: 8px;
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    button:hover { background: #7dd3fc; transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 620px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    /* CSS Compass Radar */
+    .compass-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .compass {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      position: relative;
+      background:
+        radial-gradient(circle, transparent 30%, rgba(56, 189, 248, 0.08) 31%, transparent 32%),
+        radial-gradient(circle, transparent 60%, rgba(56, 189, 248, 0.08) 61%, transparent 62%);
+      box-shadow: inset 0 0 20px rgba(56, 189, 248, 0.15);
+    }
+
+    .dir {
+      position: absolute;
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: var(--muted);
+    }
+    .dir.n { top: 6px; left: 50%; transform: translateX(-50%); color: var(--accent); }
+    .dir.s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+    .dir.e { right: 8px; top: 50%; transform: translateY(-50%); }
+    .dir.w { left: 8px; top: 50%; transform: translateY(-50%); }
+
+    .needle {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      width: 4px;
+      height: 64px;
+      margin-left: -2px;
+      background: linear-gradient(to top, transparent, var(--green));
+      transform-origin: bottom center;
+      transform: rotate(0deg);
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 4px;
+    }
+
+    .needle::after {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: -4px;
+      width: 12px;
+      height: 12px;
+      background: var(--green);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--green);
+    }
+
+    .compass-label {
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    /* Telemetry Stat Cards */
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .card {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .card .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      margin-bottom: 0.35rem;
+    }
+
+    .card .value {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: var(--text);
+    }
+
+    .approaching { color: var(--green) !important; }
+    .receding { color: var(--amber) !important; }
+
+    /* Virtual OLED Preview */
+    .oled-box {
+      margin-top: 1.5rem;
+      background: #02040a;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: "Courier New", monospace;
+      color: #38bdf8;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+
+    .status-bar {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <header>
+      <h1><span id="dot" class="pulse"></span> ISS TRACKER</h1>
+      <button id="connect">Connect Arduino</button>
+    </header>
+
+    <div class="grid">
+      <div class="compass-wrap">
+        <div class="compass">
+          <span class="dir n">N</span>
+          <span class="dir e">E</span>
+          <span class="dir s">S</span>
+          <span class="dir w">W</span>
+          <div id="needle" class="needle"></div>
+        </div>
+        <div id="compass-text" class="compass-label">Waiting...</div>
+      </div>
+
+      <div class="stats">
+        <div class="card">
+          <div class="label">Distance</div>
+          <div id="val-dist" class="value">-- mi</div>
+        </div>
+        <div class="card">
+          <div class="label">Trend</div>
+          <div id="val-trend" class="value">--</div>
+        </div>
+        <div class="card">
+          <div class="label">Elevation Angle</div>
+          <div id="val-angle" class="value">-- deg</div>
+        </div>
+        <div class="card">
+          <div class="label">Orbital Altitude</div>
+          <div id="val-alt" class="value">-- mi</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="oled-preview" class="oled-box">OLED PREVIEW: Waiting for USB connection...</div>
+
+    <div class="status-bar">
+      <span id="status">Status: Disconnected</span>
+      <span id="updated">Last sync: --</span>
+    </div>
+  </div>
+
+    <script>
+    const LAT = 41.42;
+    const LON = -70.29;
+
+    let writer;
+    let lastDist = null;
+    const statusEl = document.getElementById('status');
+
+    document.getElementById('connect').addEventListener('click', async () => {
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 9600 });
+        const encoder = new TextEncoderStream();
+        encoder.readable.pipeTo(port.writable);
+        writer = encoder.writable.getWriter();
+
+        document.getElementById('dot').classList.add('live');
+        document.getElementById('connect').innerText = "Connected";
+        statusEl.innerText = "Status: Live USB Link Active";
+        
+        await updateISS();
+        setInterval(updateISS, 5000);
+      } catch (err) {
+        statusEl.innerText = "Serial Error: " + err.message;
+      }
+    });
+
+    async function updateISS() {
+      try {
+        const apiUrl = "https://" + "api.wheretheiss.at/v1/satellites/25544";
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const iss = await res.json();
+
+        const { distMiles, bearing, compass, elevDeg } = getLookInfo(
+          LAT, LON, iss.latitude, iss.longitude, iss.altitude
+        );
+
+        let trend = "Calculating...";
+        const trendEl = document.getElementById('val-trend');
+        trendEl.className = "value";
+
+        if (lastDist !== null) {
+          const diff = distMiles - lastDist;
+          if (diff < -0.5) {
+            trend = "Approaching";
+            trendEl.classList.add("approaching");
+          } else if (diff > 0.5) {
+            trend = "Moving Away";
+            trendEl.classList.add("receding");
+          } else {
+            trend = "Steady";
+          }
+        }
+        lastDist = distMiles;
+
+        const roundedDist = Math.round(distMiles);
+        const roundedBearing = Math.round(bearing);
+        const roundedElev = Math.round(elevDeg);
+        const altMiles = Math.round(iss.altitude * 0.621371);
+
+        document.getElementById('needle').style.transform = `rotate(${roundedBearing}deg)`;
+        document.getElementById('compass-text').innerText = `${compass} (${roundedBearing}°)`;
+        document.getElementById('val-dist').innerText = `${roundedDist.toLocaleString()} mi`;
+        trendEl.innerText = trend;
+        document.getElementById('val-angle').innerText = elevDeg > 0 ? `${roundedElev}° (UP!)` : `${roundedElev}° (Down)`;
+        document.getElementById('val-alt').innerText = `${altMiles} mi`;
+        document.getElementById('updated').innerText = "Last sync: " + new Date().toLocaleTimeString();
+
+        const header = elevDeg > 0 ? "ISS OVERHEAD NOW!" : "LIVE ISS TRACKER";
+        const elevStr = elevDeg > 0 ? `${roundedElev} deg (UP!)` : `${roundedElev} deg (Down)`;
+
+        const msg = [
+          header,
+          "---------------------",
+          `Dist: ${roundedDist} mi`,
+          `Trend: ${trend}`,
+          `Look: ${compass} (${roundedBearing} deg)`,
+          `Angle: ${elevStr}`,
+          `Alt: ${altMiles} mi`
+        ].join("|") + "\n";
+
+        await writer.write(msg);
+        document.getElementById('oled-preview').innerText = msg.replace(/\|/g, "\n");
+      } catch (err) {
+        statusEl.innerText = "Fetch Error: " + err.message;
+      }
+    }
+
+    function getLookInfo(lat1, lon1, lat2, lon2, altKm) {
+      const toRad = d => d * Math.PI / 180;
+      const toDeg = r => r * 180 / Math.PI;
+      const R_km = 6371.0;
+
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+      const centralAngle = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      const distMiles = (R_km * centralAngle) * 0.621371;
+
+      const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+      const bearing = (toDeg(Math.atan2(y, x)) + 360) % 360;
+
+      const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      const compass = dirs[Math.round(bearing / 45) % 8];
+
+      const r1 = R_km;
+      const r2 = R_km + altKm;
+      const elevRad = Math.atan2(
+        Math.cos(centralAngle) - (r1 / r2),
+        Math.sin(centralAngle)
+      );
+      const elevDeg = toDeg(elevRad);
+
+      return { distMiles, bearing, compass, elevDeg };
+    }
+  </script>
+</body>
+</html>
